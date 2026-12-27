@@ -49,6 +49,7 @@ const Skills = () => (
         <Audio src={staticFile(`voz/${s.id}.wav`)} />
       </Sequence>
     ))}
+    <Audio src={staticFile("sfx/musica.m4a")} />
     {timing.scenes.slice(1).map((s) => (
       <Sequence key={s.id} name={`transição ${s.id}`} from={fr(s.start) - 7}>
         <Audio src={staticFile("sfx/whoosh.wav")} />
