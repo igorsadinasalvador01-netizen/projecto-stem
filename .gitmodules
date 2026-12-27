@@ -1,0 +1,3 @@
+[submodule "open-higgsfield"]
+	path = open-higgsfield
+	url = https://github.com/wide-trace/open-higgsfield.git
