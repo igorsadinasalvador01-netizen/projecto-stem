@@ -1,89 +1,107 @@
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { TEAMS } from "./data";
-import { FONT, Rise, STAGE, Tile, mix, tIn, tMove, tOut, theme } from "./ui";
+import { Burst, FONT, Rise, STAGE, Spoken, Tile, type Word, mix, tIn, tMove, tOut, tPop, theme } from "./ui";
 
 const DOCK_Y = 1450;
 const SLOT = 132;
 const slotX = (i: number) => 84 + SLOT / 2 + i * 156;
+// cada ícone entra de um lado diferente: [dx, dy, rotação]
+const FROM = [[-420, 40, -28], [420, -30, 26], [0, 380, -14], [-400, -160, -24], [400, 160, 24], [0, -380, 16]];
 
-/** cues e end em frames locais da cena; end = momento em que os ícones convergem */
-export const TeamScene = ({ index, blue, cues, end }: { index: number; blue: boolean; cues: number[]; end: number }) => {
+/** cues, words e end em frames locais da cena; end = momento em que os ícones convergem */
+export const TeamScene = ({ index, blue, cues, words, end }: { index: number; blue: boolean; cues: number[]; words: Word[]; end: number }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const team = TEAMS[index];
   const t = theme(blue);
   const first = cues[0];
-  const up = tMove(f, first - 20, 24); // título sobe para dar lugar ao ícone
-  const subAt = first > 100 ? 52 : 17; // apresentação longa: a linha espera pela voz
-  const bye = tOut(f, end, 12);
-  const float = Math.sin((f / fps) * 1.7) * 7;
+  const up = tMove(f, first - 11, 12); // o título abre espaço ao ícone
+  const bye = tOut(f, end, 7);
+  const last = cues.reduce((a, c) => (f >= c - 3 ? c : a), -99);
+  const hit = f >= last - 3 ? Math.exp(-(f - last + 3) / 5) : 0; // impacto que decai
+  const float = Math.sin((f / fps) * 2.6) * 9;
+  const punch = 1 + 0.07 * (1 - tIn(f, 2, 14)) + hit * 0.012;
 
   return (
     <AbsoluteFill style={{ background: t.bg, fontFamily: FONT }}>
-      {/* progresso das cinco equipas */}
-      <div style={{ position: "absolute", left: 84, top: 170, width: 912, display: "flex", gap: 14 }}>
-        {TEAMS.map((x, i) => (
-          <div key={x.id} style={{ flex: 1, height: 10, borderRadius: 5, background: t.slot, overflow: "hidden" }}>
-            <div style={{ height: "100%", borderRadius: 5, background: t.on,
-              width: `${i < index ? 100 : i > index ? 0 : interpolate(f, [12, end], [0, 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}%` }} />
+      <AbsoluteFill style={{ transform: `scale(${punch})`, transformOrigin: `${STAGE.x}px ${STAGE.y}px` }}>
+        <div style={{ position: "absolute", left: 84, top: 170, width: 912, display: "flex", gap: 14 }}>
+          {TEAMS.map((x, i) => (
+            <div key={x.id} style={{ flex: 1, height: 12, borderRadius: 6, background: t.slot, overflow: "hidden" }}>
+              <div style={{ height: "100%", borderRadius: 6, background: t.on,
+                width: `${i < index ? 100 : i > index ? 0 : interpolate(f, [6, end], [0, 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}%` }} />
+            </div>
+          ))}
+        </div>
+
+        {/* número gigante da equipa, só na abertura */}
+        <div style={{ position: "absolute", right: 40, top: 330, fontSize: 1000, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.06em", color: t.slot,
+          transform: `translate(${(1 - tIn(f, 4, 14)) * 420 + f * -0.6}px, ${up * -260}px)`, opacity: tIn(f, 4, 6) * (1 - up) }}>{index + 1}</div>
+
+        {[225, 268].map((r, i) => (
+          <div key={r} style={{ position: "absolute", left: STAGE.x - r, top: STAGE.y - r, width: r * 2, height: r * 2, borderRadius: "50%",
+            border: `3px solid ${t.line}`, opacity: up * (1 - bye), transform: `scale(${mix(0.6, 1, up) + hit * (i ? 0.1 : 0.06)}) rotate(${(i ? -1 : 1) * f * 1.1 + i * 140}deg)` }}>
+            <div style={{ position: "absolute", left: "50%", top: -12, width: 22, height: 22, marginLeft: -11, borderRadius: 11, background: t.on }} />
           </div>
         ))}
-      </div>
+        {cues.map((c, i) => <Burst key={i} f={f} at={c - 1} x={STAGE.x} y={STAGE.y} color={blue ? "#8DB6FF" : "#0B57F0"} />)}
 
-      {/* anéis ambiente atrás do ícone */}
-      {[250, 340].map((r, i) => (
-        <div key={r} style={{ position: "absolute", left: STAGE.x - r, top: STAGE.y - r, width: r * 2, height: r * 2, borderRadius: "50%",
-          border: `2px solid ${t.line}`, opacity: up * (1 - bye), transform: `scale(${mix(0.8, 1, up)}) rotate(${(i ? -1 : 1) * f * 0.35 + i * 140}deg)` }}>
-          <div style={{ position: "absolute", left: "50%", top: -10, width: 18, height: 18, marginLeft: -9, borderRadius: 9, background: t.on }} />
+        <div style={{ position: "absolute", left: 84, top: 230, width: 912, transformOrigin: "0 0",
+          transform: `translateY(${mix(500, 0, up)}px) scale(${mix(1.42, 1, up)})` }}>
+          <Rise p={tPop(f, 5, 13)} out={bye} style={{ fontSize: 122, fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 1.12, color: t.title }}>{team.title}</Rise>
         </div>
-      ))}
 
-      {/* título */}
-      <div style={{ position: "absolute", left: 84, top: 236, width: 912, transformOrigin: "0 0",
-        transform: `translateY(${mix(470, 0, up)}px) scale(${mix(1.36, 1, up)})` }}>
-        <Rise p={tIn(f, 10, 20)} out={bye} style={{ fontSize: 122, fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 1.08, color: t.title }}>{team.title}</Rise>
-        <Rise p={tIn(f, subAt, 20)} out={bye} style={{ fontSize: 42, fontWeight: 500, letterSpacing: "-0.015em", lineHeight: 1.35, color: t.sub, marginTop: 6, width: 760 }}>{team.line}</Rise>
-      </div>
+        {team.skills.map((s, i) => {
+          const p = tPop(f, 10 + i * 2, 10);
+          return (
+            <div key={s.name} style={{ position: "absolute", left: slotX(i) - SLOT / 2, top: DOCK_Y - SLOT / 2, width: SLOT, height: SLOT, borderRadius: 30, background: t.slot,
+              opacity: tIn(f, 10 + i * 2, 6) * (1 - bye), transform: `translateY(${(1 - p) * 80}px) scale(${mix(0.6, 1, p)})`,
+              display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <s.Icon size={64} strokeWidth={1.7} color={blue ? "rgba(255,255,255,.55)" : "#9DBBF7"} />
+            </div>
+          );
+        })}
 
-      {/* nome e função da skill em destaque */}
-      {team.skills.map((s, i) => {
-        const a = cues[i];
-        const b = i < 5 ? cues[i + 1] - 7 : end;
-        if (f < a - 6 || f > b + 10) return null;
-        return (
-          <div key={s.name} style={{ position: "absolute", left: 60, right: 60, top: 1108, textAlign: "center" }}>
-            <Rise p={tIn(f, a - 1, 14)} out={tOut(f, b, 8)} style={{ fontSize: 66, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.2, color: t.title }}>{s.name}</Rise>
-            <Rise p={tIn(f, a + 3, 14)} out={tOut(f, b, 8)} style={{ fontSize: 42, fontWeight: 500, letterSpacing: "-0.015em", lineHeight: 1.35, color: t.sub, marginTop: 4 }}>{s.does}</Rise>
-          </div>
-        );
-      })}
+        {team.skills.map((s, i) => {
+          const a = cues[i] - 3;
+          if (f < a) return null;
+          const [dx, dy, rot] = FROM[(i + index) % 6];
+          const pIn = tPop(f, a, 12);
+          const leave = i < 5 ? cues[i + 1] - 7 : end - 7;
+          const fly = tMove(f, leave, 10);
+          const land = leave + 9;
+          const thud = f >= land ? Math.sin(Math.min(1, (f - land) / 7) * Math.PI) * 0.16 : 0;
+          const g = tMove(f, end + i * 0.7, 9);
+          // convergência em espiral
+          const ang = Math.atan2(DOCK_Y - STAGE.y, slotX(i) - STAGE.x) + g * 2.4;
+          const rad = Math.hypot(slotX(i) - STAGE.x, DOCK_Y - STAGE.y) * (1 - g);
+          const side = slotX(i) < STAGE.x ? -1 : 1;
+          const x = g > 0 ? STAGE.x + Math.cos(ang) * rad : mix(STAGE.x + (1 - pIn) * dx, slotX(i), fly) + Math.sin(fly * Math.PI) * 90 * side;
+          const y = g > 0 ? STAGE.y + Math.sin(ang) * rad : mix(STAGE.y + (1 - pIn) * dy + float * (1 - fly), DOCK_Y, fly);
+          const size = mix(mix(350 * mix(0.55, 1, pIn), SLOT, fly) * (1 + thud), 90, g);
+          return <Tile key={s.name} skill={s} x={x} y={y} size={size} opacity={tIn(f, a, 4) * (1 - tOut(f, end + 10, 3))}
+            draw={tIn(f, a, 16)} rotate={(1 - pIn) * rot + Math.sin(fly * Math.PI) * 14 * side + g * 160} lift={(1 - fly) * Math.min(1, pIn)} />;
+        })}
 
-      {/* lugares da equipa */}
-      {team.skills.map((s, i) => (
-        <div key={s.name} style={{ position: "absolute", left: slotX(i) - SLOT / 2, top: DOCK_Y - SLOT / 2, width: SLOT, height: SLOT, borderRadius: 30, background: t.slot,
-          opacity: tIn(f, 20 + i * 3, 16) * (1 - bye), transform: `scale(${mix(0.7, 1, tIn(f, 20 + i * 3, 16))})`,
-          display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <s.Icon size={64} strokeWidth={1.7} color={blue ? "rgba(255,255,255,.55)" : "#9DBBF7"} />
-        </div>
-      ))}
-
-      {/* ícones: entram no centro, voam para o lugar, convergem no fim */}
-      {team.skills.map((s, i) => {
-        const a = cues[i] - 4;
-        if (f < a) return null;
-        const pIn = tIn(f, a, 16);
-        const leave = i < 5 ? cues[i + 1] - 9 : end - 14;
-        const fly = tMove(f, leave, 16);
-        const gather = tMove(f, end + i * 1.2, 13);
-        let x = mix(STAGE.x, slotX(i), fly);
-        let y = mix(STAGE.y + (1 - pIn) * 90 + float * (1 - fly), DOCK_Y, fly);
-        x += Math.sin(fly * Math.PI) * (slotX(i) < STAGE.x ? -60 : 60); // arco
-        x = mix(x, STAGE.x, gather);
-        y = mix(y, STAGE.y, gather);
-        const size = mix(mix(340 * mix(0.62, 1, pIn), SLOT, fly), 60, gather);
-        return <Tile key={s.name} skill={s} x={x} y={y} size={size} opacity={Math.min(1, pIn * 1.6) * (1 - tOut(f, end + 13, 5))}
-          draw={tIn(f, a + 1, 26)} rotate={(1 - pIn) * -8} lift={(1 - fly) * pIn} />;
-      })}
+        {/* nome da skill + o que a voz está a dizer, palavra a palavra */}
+        {team.skills.map((s, i) => {
+          const a = cues[i];
+          const b = i < 5 ? cues[i + 1] - 6 : end;
+          if (f < a - 3 || f > b + 4) return null;
+          const out = tOut(f, b, 4);
+          const say = words.filter(([, w]) => w >= a - 1 && w < (i < 5 ? cues[i + 1] - 1 : 1e9))
+            .map(([w, x]): Word => [w.replace(/[.,!:]/g, ""), x]);
+          if (say.length > 1 && say[say.length - 1][0] === "e") say.pop();
+          return (
+            <div key={s.name} style={{ position: "absolute", left: 70, right: 70, top: 1122, textAlign: "center" }}>
+              <Rise p={tIn(f, a - 1, 8)} out={out} style={{ fontSize: 46, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.3, color: t.sub }}>{s.name}</Rise>
+              <div style={{ marginTop: 12, opacity: 1 - out, transform: `translateY(${out * -40}px)` }}>
+                <Spoken words={say} f={f} color={blue ? "#FFFFFF" : "#0B57F0"} dim={blue ? "#E3ECFF" : "#0A1A3C"} />
+              </div>
+            </div>
+          );
+        })}
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };

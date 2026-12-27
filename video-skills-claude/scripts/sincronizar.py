@@ -7,7 +7,7 @@ from faster_whisper import WhisperModel
 ROOT = Path(__file__).resolve().parent.parent
 TEXT = json.loads((ROOT / "scripts/guiao.json").read_text())
 CUES = {
-    "intro": ["E", "tivesse", "inteira", "trinta", "cinco"],
+    "intro": ["E", "tivesse", "inteira", "trinta", "cinco", "mostro-te"],
     "design": ["Dá", "tira", "aponta", "constrói", "desenha", "transforma"],
     "marketing": ["Escreve", "cria", "decide", "usa", "encontra", "ajuda-te"],
     "estrategia": ["Melhora", "define", "monta", "guarda", "prepara", "simula"],
@@ -16,7 +16,7 @@ CUES = {
     "fim": ["Cinco", "trinta", "um", "Não", "Escolhe", "começa"],
 }
 NUM = {"30": "trinta", "5": "cinco", "1": "um"}
-LEAD, TAIL, HOLD = 0.55, 0.40, 2.0  # antes da voz, depois da voz, no fim do vídeo
+LEAD, TAIL, HOLD = 0.30, 0.16, 1.7  # antes da voz, depois da voz, no fim do vídeo
 
 def norm(w):
     w = "".join(c for c in unicodedata.normalize("NFD", w.lower()) if unicodedata.category(c) != "Mn")
@@ -53,8 +53,16 @@ for sid, text in TEXT.items():
                 s = j / 100
                 break
         cues.append(round(float(s), 2)); i += 1
+    # instante de cada palavra do guião (as não reconhecidas são interpoladas), para o texto cinético
+    raw = [w for w in text.split() if norm(w)]
+    known = sorted(pos)
+    at = np.interp(range(len(raw)), known, [pos[k] for k in known])
+    for c, s0 in zip(CUES[sid], cues):
+        at[min((k for k, w in enumerate(said) if w == norm(c)), key=lambda k: abs(at[k] - s0))] = s0
+    at = np.maximum.accumulate(at)
     voice = t + LEAD
-    scenes.append({"id": sid, "start": round(t, 3), "voice": round(voice, 3), "cues": [round(voice + c, 3) for c in cues]})
+    scenes.append({"id": sid, "start": round(t, 3), "voice": round(voice, 3), "cues": [round(voice + c, 3) for c in cues],
+                   "words": [[w, round(float(voice + a), 3)] for w, a in zip(raw, at)]})
     print(sid, f"{len(x)/sr:.1f}s", cues)
     t = voice + len(x) / sr + TAIL
 (ROOT / "src/timing.json").write_text(json.dumps({"total": round(t + HOLD, 3), "scenes": scenes}, indent=1))

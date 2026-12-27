@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Intro } from "./Intro";
 import { Outro } from "./Outro";
 import { TeamScene } from "./TeamScene";
-import { STAGE, tMove } from "./ui";
+import { STAGE, type Word, tMove } from "./ui";
 import timing from "./timing.json";
 
 const FPS = 30;
@@ -12,10 +12,19 @@ const fr = (s: number) => Math.round(s * FPS);
 const wait = delayRender("fontes");
 document.fonts.load("800 40px 'Manrope Variable'", "Estratégia").then(() => continueRender(wait));
 
-const OVERLAP = 26; // a cena anterior fica por baixo enquanto a nova abre em círculo
+const OVERLAP = 18; // a cena anterior fica por baixo enquanto a nova abre em círculo
 const Reveal = ({ on, children }: { on: boolean; children: ReactNode }) => {
-  const p = tMove(useCurrentFrame(), 0, 22);
-  return <AbsoluteFill style={on && p < 1 ? { clipPath: `circle(${p * 1240}px at ${STAGE.x}px ${STAGE.y}px)` } : undefined}>{children}</AbsoluteFill>;
+  const f = useCurrentFrame();
+  const p = tMove(f, 2, 11);
+  if (!on || p >= 1) return <AbsoluteFill>{children}</AbsoluteFill>;
+  const at = `at ${STAGE.x}px ${STAGE.y}px`;
+  return (
+    <AbsoluteFill>
+      {/* anel azul-claro que abre caminho à cena nova */}
+      <AbsoluteFill style={{ background: "#8DB6FF", clipPath: `circle(${tMove(f, 0, 11) * 1300}px ${at})` }} />
+      <AbsoluteFill style={{ clipPath: `circle(${p * 1240}px ${at})` }}>{children}</AbsoluteFill>
+    </AbsoluteFill>
+  );
 };
 
 const Skills = () => (
@@ -25,11 +34,12 @@ const Skills = () => (
       const last = i === timing.scenes.length - 1;
       const next = last ? fr(timing.total) : fr(timing.scenes[i + 1].start);
       const cues = s.cues.map((c) => fr(c - s.start));
-      const end = next - from - 14;
+      const words = s.words.map(([w, x]): Word => [String(w), fr(Number(x) - s.start)]);
+      const end = next - from - 9;
       return (
         <Sequence key={s.id} name={s.id} from={from} durationInFrames={next - from + (last ? 0 : OVERLAP)}>
           <Reveal on={i > 0}>
-            {i === 0 ? <Intro cues={cues} end={end} /> : last ? <Outro cues={cues} /> : <TeamScene index={i - 1} blue={i % 2 === 0} cues={cues} end={end} />}
+            {i === 0 ? <Intro cues={cues} end={end} /> : last ? <Outro cues={cues} /> : <TeamScene index={i - 1} blue={i % 2 === 0} cues={cues} words={words} end={end} />}
           </Reveal>
         </Sequence>
       );
@@ -37,6 +47,11 @@ const Skills = () => (
     {timing.scenes.map((s) => (
       <Sequence key={s.id} name={`voz ${s.id}`} from={fr(s.voice)}>
         <Audio src={staticFile(`voz/${s.id}.wav`)} />
+      </Sequence>
+    ))}
+    {timing.scenes.slice(1).map((s) => (
+      <Sequence key={s.id} name={`transição ${s.id}`} from={fr(s.start) - 7}>
+        <Audio src={staticFile("sfx/whoosh.wav")} />
       </Sequence>
     ))}
   </AbsoluteFill>
