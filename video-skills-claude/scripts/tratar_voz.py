@@ -1,4 +1,5 @@
-"""Limpa a narração sem mudar a voz: aperta pausas, devolve presença, nivela. Uso: tratar_voz.py entrada.wav saida.wav"""
+"""Limpa a narração sem mudar a voz: aperta pausas, devolve presença, nivela. Uso: tratar_voz.py entrada.wav saida.wav [leve]
+"leve": para vozes já limpas e nítidas; só corrige o mínimo e guarda as pausas."""
 import subprocess, sys, tempfile
 import numpy as np, soundfile as sf
 
@@ -11,6 +12,10 @@ CHAIN = ",".join([
     "deesser=i=0.25:m=0.4:f=0.5",
     "acompressor=threshold=-22dB:ratio=2.2:attack=10:release=140:makeup=1.5",
 ])
+
+if "leve" in sys.argv[3:]:
+    MAX_PAUSE = 0.40
+    CHAIN = "highpass=f=70,equalizer=f=3400:t=q:w=0.8:g=1.2,deesser=i=0.2:m=0.4:f=0.5,acompressor=threshold=-20dB:ratio=1.6:attack=12:release=150"
 
 def tighten(x, sr):
     n = int(sr * 0.01)
