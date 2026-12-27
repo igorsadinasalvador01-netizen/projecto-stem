@@ -17,6 +17,8 @@ export const TeamScene = ({ index, blue, cues, words, end }: { index: number; bl
   const first = cues[0];
   const up = tMove(f, first - 11, 12); // o título abre espaço ao ícone
   const bye = tOut(f, end, 7);
+  // o que se diz entre o título e a primeira skill
+  const lead = words.slice(words.findIndex(([w]) => /[!]$/.test(w)) + 1).filter(([, w]) => w < first - 1);
   const last = cues.reduce((a, c) => (f >= c - 3 ? c : a), -99);
   const hit = f >= last - 3 ? Math.exp(-(f - last + 3) / 5) : 0; // impacto que decai
   const float = Math.sin((f / fps) * 2.6) * 9;
@@ -82,6 +84,12 @@ export const TeamScene = ({ index, blue, cues, words, end }: { index: number; bl
           return <Tile key={s.name} skill={s} x={x} y={y} size={size} opacity={tIn(f, a, 4) * (1 - tOut(f, end + 10, 3))}
             draw={tIn(f, a, 16)} rotate={(1 - pIn) * rot + Math.sin(fly * Math.PI) * 14 * side + g * 160} lift={(1 - fly) * Math.min(1, pIn)} />;
         })}
+
+        {lead.length > 1 && f < first && (
+          <div style={{ position: "absolute", left: 70, right: 70, top: 1030, opacity: 1 - tOut(f, first - 12, 6), transform: `translateY(${tOut(f, first - 12, 6) * -40}px)` }}>
+            <Spoken words={lead.map(([w, x]): Word => [w.replace(/[.!:]/g, ""), x])} f={f} color={blue ? "#FFFFFF" : "#0B57F0"} dim={blue ? "#E3ECFF" : "#0A1A3C"} />
+          </div>
+        )}
 
         {/* nome da skill + o que a voz está a dizer, palavra a palavra */}
         {team.skills.map((s, i) => {

@@ -6,6 +6,7 @@ Conteúdo baseado no carrossel de @gut1n; ícones Lucide (ISC).
 1. `npm install`
 2. Colocar a narração em `public/voz/` (`intro`, `design`, `marketing`, `estrategia`, `pesquisa`, `funil`, `fim`, em `.wav`). Está fora do Git de propósito: as vozes não são publicadas.
    Cada leitura passa por `python scripts/tratar_voz.py entrada.wav public/voz/<id>.wav [leve]` (encurta pausas, limpa e nivela; não altera o timbre).
+   Para acertar o andamento e as pausas pela pontuação do guião: `python scripts/tempos.py <id> leitura.wav saida.wav 0.88` (antes de `tratar_voz.py`).
 3. Se o áudio mudar: `python scripts/sincronizar.py` (precisa de `faster-whisper`, `numpy`, `soundfile`) refaz `src/timing.json`.
    Depois, `python scripts/musica.py musica.wav` recompõe a música original com a nova duração (converter para `public/sfx/musica.m4a`).
 4. `npm run studio` para editar, `npm run render` para exportar para `out/`.
@@ -17,8 +18,8 @@ O guião está em `scripts/guiao.json`; textos, cores e ícones em `src/data.ts`
 Base a repetir em todos os vídeos desta série:
 
 - **Tom:** seguro e expressivo, de quem domina o assunto. Frases curtas, verbos fortes.
-- **Voz:** nítida e limpa, fiel à original. Sem mudar tom nem velocidade.
-- **Som:** música original leve, a 103 bpm, cerca de 14 dB abaixo da voz, com reforço só nas transições. Sem toques nem pop-ups.
+- **Voz:** nítida e fiel à do narrador: tom médio perto dos 134 Hz, sem filtros no timbre. Ritmo calmo, com 0,3 s entre itens e 0,5 s entre frases.
+- **Som:** música original dramática, curiosa e elegante, em ré menor, cerca de 14 dB abaixo da voz, com um golpe grave em cada mudança de cena. Sem toques nem pop-ups.
 - **Movimento:** entradas de 8 a 13 fotogramas com ligeiro ressalto, saídas de 4 a 7, transições de cena de cerca de 0,4 s.
 - **Sincronia:** cada ícone e cada palavra entram quando são ditos.
 - **Visual:** minimalista, fundos brancos e azuis alternados, ícones do tema a conduzir a história.
