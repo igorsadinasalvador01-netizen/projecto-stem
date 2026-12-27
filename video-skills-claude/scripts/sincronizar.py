@@ -16,7 +16,7 @@ CUES = {
     "fim": ["Cinco", "trinta", "um", "Não", "Escolhe", "começa"],
 }
 NUM = {"30": "trinta", "5": "cinco", "1": "um"}
-LEAD, TAIL, HOLD = 0.50, 0.25, 1.9  # antes da voz, depois da voz, no fim do vídeo
+LEAD, TAIL, HOLD = 0.50, 0.25, 3.8  # antes da voz, depois da voz, no fim do vídeo
 
 def norm(w):
     w = "".join(c for c in unicodedata.normalize("NFD", w.lower()) if unicodedata.category(c) != "Mn")

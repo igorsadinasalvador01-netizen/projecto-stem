@@ -2,3 +2,5 @@ node_modules
 out
 # Narração com voz clonada: dados pessoais, nunca publicar
 public/voz
+# Foto de perfil: fica só no computador
+public/perfil

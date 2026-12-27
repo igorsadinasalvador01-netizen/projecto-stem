@@ -94,7 +94,7 @@ for i, w in enumerate(want): c += (w - c) * (.12 if w > c else .05); duck[i] = c
 duck = np.interp(np.arange(N), np.arange(len(duck)) * 480, duck)[:, None]
 mid = np.stack([sosfiltfilt(butter(1, [600, 3800], "bandpass", fs=SR, output="sos"), c) for c in m.T], 1)
 m = (m - mid * .35 * duck) * 10 ** (-4.5 * duck / 20)
-BED = -13.5  # dB da música em relação à voz, enquanto se fala
+BED = -18  # dB da música em relação à voz, enquanto se fala
 m *= speech * 10 ** (BED / 20) / rms(m[on])
 lim = speech * 1.5; m = np.tanh(m / lim) * lim         # os golpes têm peso sem passar por cima da voz
 t = np.arange(N) / SR
