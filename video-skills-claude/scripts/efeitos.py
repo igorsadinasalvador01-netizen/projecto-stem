@@ -27,7 +27,7 @@ def pop(m, d=.42):                                   # ícone: bolha macia afina
     return x * np.minimum(1, t / .003)
 def swish(d=.3, lo=900, hi=5200):
     t = tt(d); return filt(rng.standard_normal(len(t)), "bandpass", [lo, hi]) * np.sin(np.pi * (t / d) ** .7) ** 2 * .5
-def typed(words, g=.115):
+def typed(words, g=.10):
     for w, a in words:                               # 2 a 4 teclas por palavra, a começar quando ela entra no ecrã
         k = int(np.clip(round(len(w) / 2.6), 1, 4))
         for i in range(k): add(a - 2 * F + i * rng.uniform(.048, .066), key(), g * rng.uniform(.7, 1), rng.uniform(-.35, .35))
@@ -45,7 +45,7 @@ for n, s in enumerate(sc[1:-1]):
     typed(s["words"][3:])
     for i, q in enumerate(s["cues"]):
         side = (-.45, .45, 0, -.4, .4, 0)[(i + n) % 6]
-        add(q - 5 * F, swish(.22), .05, side); add(q - 1.5 * F, pop(SCALE[i]), .20, side * .5)
+        add(q - 7 * F, swish(.22), .05, side); add(q - 3.5 * F, pop(SCALE[i]), .18, side * .5)
     end = sc[n + 2]["start"] - 9 * F
     for i in range(6): add(end + i * .03, pop(SCALE[5 - i], .14), .04, (i - 2.5) / 4)               # convergência
 c = last["cues"]; go = c[5]
